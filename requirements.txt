@@ -1,0 +1,18 @@
+# TensorFlow / Keras（训练与推理）
+tensorflow>=2.20,<2.21
+keras>=3.11,<3.12
+
+# 数据处理与图像
+numpy>=2.0
+pillow>=10.0
+opencv-python>=4.10 ; sys_platform == "win32" or sys_platform == "linux"
+
+# 可视化与统计
+matplotlib>=3.9
+seaborn>=0.13
+pandas>=2.2
+
+# 测试
+pytest>=8.0
+
+# GUI 使用 Python 标准库 tkinter，无需额外依赖

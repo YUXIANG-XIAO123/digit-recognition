@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# 训练产物（模型、历史、导出图）
+artifacts/*
+!artifacts/.gitkeep
+!artifacts/assets/
+!artifacts/assets/.gitkeep
+*.keras
+*.h5
+*.tflite
+*.onnx
+*_history.npy
+
+# 数据集不入库（MNIST 由脚本下载到 data/）
+data/*
+!data/.gitkeep
+
+# 本机旧代码参考（不入库）
+legacy/
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -31,6 +31,9 @@ data/*
 # 本机旧代码参考（不入库）
 legacy/
 
+# 打包产物
+dist/
+
 # 编辑器 / 系统
 .vscode/
 .idea/

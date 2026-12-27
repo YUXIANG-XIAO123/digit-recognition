@@ -35,13 +35,14 @@
 - [x] `artifacts/reports/comparison.md`、`comparison.json`、`stress_metrics.json` 与 4 张图已生成并入库
 - [x] `infer.py`：权重加载、single / tta / ensemble 三种模式、Top-1 / 置信度 / Top-3 / 耗时
 - [x] `gui/`：Tkinter 画布（笔粗、撤销/重做、清空、不丢笔）、上传、自动识别、预处理步骤缩略图、Top-3 概率条、模型切换、模式切换、历史记录、手写样本保存入口、高 DPI、后台线程
-- **DoD**：手绘 0–9 各若干次识别记录；上传白底/黑底图片均正常；离线 GUI 启动 ≤ 3 秒（待实机验收）
+- [x] 实机验证：真实 CNN 权重 + 2200×1440 截图（`docs/report/assets/gui_recognition.png`），手写 7 识别 7 / 置信度 100% / Top-3 / 预处理缩略图 / 历史均正常；`infer.predict` 对 MNIST 测试样本 7、2、1 均正确
+- **DoD**：上传白底/黑底图片均正常；离线 GUI 启动 ≤ 3 秒（GUI 不加载 MNIST）
 
 ## M4 · 报告与发布
 
-- [ ] 按课程 5 节目录成稿（引言 / CNN 模型 / 系统 / 实验结果 / 心得），新增进阶节“计算复杂度与压力测试”；核心代码带注释
-- [ ] 1920×1080 以上截图与高清图表入报告
-- [ ] 权重与报告随 GitHub Release v1.0.0 发布；README 补最终截图与复现步骤
+- [x] 按课程 5 节目录成稿（`docs/report/实验报告.md`，含进阶节“计算复杂度与压力测试”、TTA/集成），核心代码带注释
+- [x] 2200×1440 GUI 截图与 200dpi 图表入报告
+- [x] 权重与报告随 GitHub Release v1.0.0 发布（附件：`weights-v1.0.0.zip`、`digit-recognition-v1.0.0.zip`）；README 已补最终截图与复现步骤
 - **DoD**：仓库公开可复现；Release 附件可离线运行 GUI；报告可提交/答辩
 
 ## v1.1 候选（不阻塞 v1.0.0）

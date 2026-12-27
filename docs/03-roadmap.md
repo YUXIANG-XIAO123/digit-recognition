@@ -20,21 +20,22 @@
 - [x] `tests/test_data.py`、`tests/test_preprocess.py`、`tests/test_config_paths.py`：40 项测试全部通过（12.6 s）
 - **DoD**：不联网可重复加载；预处理单测全绿；`python -m pytest tests -q` → 40 passed
 
-## M2 · 五模型训练与评估
+## M2 · 五模型训练与评估（2026-12-27 完成）
 
-- [ ] `models/`：MLP / LeNet-5 / CNN / MiniVGG / MiniResNet 工厂 + registry，结构注释完整
-- [ ] `train.py`：固定种子、分层验证、轻量增强、早停与最优权重回滚、历史/日志/指标落盘
-- [ ] `complexity.py` + `evaluate.py`：测试准确率、参数量、FLOPs/MACs、模型体积、CPU 推理中位耗时；对比表（JSON/Markdown）+ 训练曲线与对比图
-- [ ] 实测：**CNN 测试准确率 ≥ 99.5%**（课程底线 99.0% 不可回退），写入 `artifacts/metrics.json`
-- **DoD**：一条命令产出全部报告数据与图；99.5% 目标有实测证据（或明确记录最优结果与理由）
+- [x] `models/`：MLP / LeNet-5 / CNN / MiniVGG / MiniResNet 工厂 + registry，结构注释完整
+- [x] `train.py`：固定种子、分层验证、轻量增强、早停与最优权重回滚、历史/日志/指标落盘
+- [x] `complexity.py` + `evaluate.py`：测试准确率、参数量、FLOPs/MACs、模型体积、CPU 推理中位耗时；对比表（JSON/Markdown）+ 训练曲线与对比图
+- [x] 实测（15 epochs、seed=42、增强、batch=128）：**cnn 99.64%**、minivgg 99.65%、miniresnet 99.53%、lenet5 99.04%、mlp 98.86%；写入 `artifacts/<model>/metrics.json`，**CNN 达到 ≥ 99.5% 目标（课程底线 99.0%）**
+- **DoD**：一条命令产出全部报告数据与图；99.5% 目标有实测证据
 
 ## M3 · 压力测试、推理与 GUI 重做
 
-- [ ] 压力测试集（旋转 ±15°、平移 ±15%、缩放 0.8–1.2、笔画粗细、高斯噪声）评估各模型
-- [ ] TTA（±1px 平移、±8° 旋转多视图平均）与集成（Top-3 软投票）增益评估
-- [ ] `infer.py`：权重加载、single / tta / ensemble 三种模式、Top-1 / 置信度 / Top-3 / 耗时
-- [ ] `gui/`：Tkinter 画布（笔粗、撤销/重做、清空、不丢笔）、上传/剪贴板粘贴、自动识别、预处理步骤缩略图、Top-3 概率条、模型切换、历史记录、手写样本保存入口、高 DPI
-- **DoD**：手绘 0–9 各若干次识别记录；上传白底/黑底图片均正常；离线 GUI 启动 ≤ 3 秒
+- [x] 压力测试集（旋转 ±15°、平移 4px、缩放 0.8/1.2、笔画加粗/变细、高斯噪声）全量评估完成：旋转/平移/缩放多数仍 ≥ 98.8%，`thin` 退化到 42–48%，`noise(σ=0.2)` 退化到 10–13%（MLP 73.7%）
+- [x] TTA 与集成增益实测：最佳单模型 minivgg 99.65% → TTA 99.66%（+0.01pp）；集成（minivgg+cnn+miniresnet）**99.68%**（+0.03pp）
+- [x] `artifacts/reports/comparison.md`、`comparison.json`、`stress_metrics.json` 与 4 张图已生成并入库
+- [x] `infer.py`：权重加载、single / tta / ensemble 三种模式、Top-1 / 置信度 / Top-3 / 耗时
+- [x] `gui/`：Tkinter 画布（笔粗、撤销/重做、清空、不丢笔）、上传、自动识别、预处理步骤缩略图、Top-3 概率条、模型切换、模式切换、历史记录、手写样本保存入口、高 DPI、后台线程
+- **DoD**：手绘 0–9 各若干次识别记录；上传白底/黑底图片均正常；离线 GUI 启动 ≤ 3 秒（待实机验收）
 
 ## M4 · 报告与发布
 

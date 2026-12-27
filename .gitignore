@@ -5,11 +5,19 @@ __pycache__/
 .venv/
 venv/
 
-# 训练产物（模型、历史、导出图）
-artifacts/*
+# 训练产物：权重不入库，指标/历史/图表入库（供报告与对比）
+artifacts/**
+!artifacts/
 !artifacts/.gitkeep
 !artifacts/assets/
 !artifacts/assets/.gitkeep
+!artifacts/reports/
+!artifacts/reports/**
+!artifacts/stress_metrics.json
+!artifacts/*/
+!artifacts/*/metrics.json
+!artifacts/*/history.json
+!artifacts/*/train_log.txt
 *.keras
 *.h5
 *.tflite

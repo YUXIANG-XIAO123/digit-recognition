@@ -12,7 +12,7 @@
 
 | 项 | 值 |
 | --- | --- |
-| Python | 3.13（建议 `D:\Scripts\python.exe`，已装 TensorFlow 2.20 / Keras 3.11） |
+| Python | 3.13（需安装 TensorFlow 2.20 / Keras 3.11；可用虚拟环境或本机已装环境） |
 | 依赖 | 见 `requirements.txt` |
 | GUI | 标准库 `tkinter`（无需额外安装） |
 

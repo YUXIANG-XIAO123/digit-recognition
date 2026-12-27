@@ -99,3 +99,13 @@ MNIST 的约定：黑底白字，28×28，数字主体约 20×20 居中。
 - CLI 与 GUI 均不裸抛异常，统一捕获并给出中文提示；
 - 训练日志同时写入 `artifacts/<model>/train_log.txt`；
 - GUI 加载不到模型时给出明确提示与补救命令（`python -m digitrec.train`），不崩溃。
+
+
+## 8. 决定版增补（v1.0 冻结）
+
+- 模型矩阵（`models/registry.py`）：`mlp`、`lenet5`、`cnn`、`minivgg`、`miniresnet`，统一接口 `build_model(name) -> keras.Model`。
+- 复杂度（`complexity.py`）：参数量、MACs/FLOPs（逐层解析卷积/全连接公式）、模型文件体积、CPU 推理耗时（batch=1，预热 10 次后取 100 次中位数）。
+- 压力测试（`evaluate.py --stress`）：基于 MNIST 测试集生成旋转/平移/缩放/粗细/噪声五类变体，固定种子，产出 `artifacts/stress_metrics.json`。
+- 推理模式（`infer.py`）：`single` / `tta`（±1px 平移与 ±8° 旋转平均）/ `ensemble`（Top-3 模型软投票）；GUI 可切换。
+- GUI 采集：手写结果确认后可选“保存样本”，写入 `data/user_samples/<label>/<timestamp>.png`（不入库）。
+- 产物布局：`artifacts/<model>/{model.keras,history.json,metrics.json,train_log.txt}`、`artifacts/reports/{comparison.md,comparison.json,*.png}`、`artifacts/stress_metrics.json`。

@@ -42,3 +42,9 @@ digit-recognition/
 ## 许可
 
 MIT，见 `LICENSE`。
+
+## 路线与计划（Ultimate 决定版）
+
+- 课程硬要求：CNN + MNIST、准确率 ≥ 99%、GUI 支持手绘/上传识别。
+- 决定版目标：CNN 99.5%、5 模型对比（准确率/参数量/FLOPs/推理耗时）、压力测试、TTA/集成、重做的 Tkinter GUI、报告与 Release。
+- 详见 `docs/01-requirements.md`、`docs/02-architecture.md`、`docs/03-roadmap.md`。

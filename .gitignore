@@ -18,6 +18,7 @@ artifacts/**
 !artifacts/*/metrics.json
 !artifacts/*/history.json
 !artifacts/*/train_log.txt
+!artifacts/*/onnx_meta.json
 *.keras
 *.h5
 *.tflite
@@ -33,6 +34,7 @@ legacy/
 
 # 打包产物
 dist/
+build/
 
 # 编辑器 / 系统
 .vscode/

@@ -4,4 +4,4 @@
 保证 GUI 与单元测试可以快速导入本包下的轻量模块（如 preprocess、config、paths）。
 """
 
-__version__ = "0.1.0"
+__version__ = "1.1.0"

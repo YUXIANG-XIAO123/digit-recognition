@@ -45,8 +45,16 @@
 - [x] 权重与报告随 GitHub Release v1.0.0 发布（附件：`weights-v1.0.0.zip`、`digit-recognition-v1.0.0.zip`）；README 已补最终截图与复现步骤
 - **DoD**：仓库公开可复现；Release 附件可离线运行 GUI；报告可提交/答辩
 
-## v1.1 候选（不阻塞 v1.0.0）
+## v1.1（2026-12-27）· ONNX 与 Windows exe
+
+- [x] `onnx_export.py` + `scripts/export_onnx.py`：五模型导出 `model.onnx`，1000 张校验与 Keras 一致（最大误差 < 1e-6）
+- [x] `infer.py` 支持 ONNX Runtime 优先、Keras 回退；`paths.py` 支持 PyInstaller 冻结目录
+- [x] `packaging/DigitRecognition.spec` + `scripts/build_exe.py`：PyInstaller + ONNX Runtime，**不携带 TensorFlow**
+- [x] 实机验证：`DigitRecognition.exe` 手写 7 → 识别 7 / 99.99% / 134.6 ms；目录 126 MB，zip 54 MB；`docs/report/assets/gui_exe_recognition.png`
+- [x] GitHub Release v1.1.0：`DigitRecognition-v1.1.0-win64.zip` 与 `weights-v1.1.0.zip`
+
+## v1.2 候选
 
 - 多位数切分识别
-- TFLite / ONNX 导出
 - 基于 `data/user_samples/` 的在线微调面板
+- 批量文件夹识别与 CSV 导出界面

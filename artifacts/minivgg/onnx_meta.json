@@ -1,0 +1,13 @@
+{
+  "model": "minivgg",
+  "opset": 15,
+  "keras_size": 3774343,
+  "onnx_size": 1221430,
+  "export_seconds": 0.37,
+  "exported_at": "2026-12-27T15:42:50",
+  "verify_samples": 1000,
+  "subset_accuracy_keras": 0.996,
+  "subset_accuracy_onnx": 0.996,
+  "max_abs_diff": 6.556510925292969e-07,
+  "onnx_ms_per_sample_batch": 0.123
+}

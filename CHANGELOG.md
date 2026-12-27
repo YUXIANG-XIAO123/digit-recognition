@@ -1,5 +1,14 @@
 # 更新记录
 
+## v1.1.0（2026-12-27）· ONNX 导出与 Windows 免安装 exe
+
+- **ONNX 导出**：新增 `src/digitrec/onnx_export.py` 与 `scripts/export_onnx.py`，五模型导出为 `model.onnx`（1.0–2.7 MB），1000 张校验与 Keras 准确率一致、最大概率误差 < 1e-6
+- **轻量推理后端**：`Predictor` 优先加载 `model.onnx`（ONNX Runtime CPU），缺失时回退 `model.keras`（TensorFlow）；`available_models` 兼容两种权重；`paths.py` 支持 PyInstaller 冻结模式（以 exe 所在目录为根）
+- **exe 打包**：新增 `packaging/DigitRecognition.spec`、`scripts/build_exe.py`、`packaging/README.md`；PyInstaller onedir + ONNX Runtime，**不携带 TensorFlow**，`DigitRecognition.exe` 窗口程序无黑框
+- **实机验证**：exe 启动即加载 `cnn · 99.6%`；鼠标手写 7 → 识别 7 / 99.99% / 134.6 ms，Top-3、预处理步骤、历史正常（`docs/report/assets/gui_exe_recognition.png`）
+- **发布物**：`DigitRecognition-v1.1.0-win64.zip`（54 MB，解压即用，免 Python）与 `weights-v1.1.0.zip`（ONNX + Keras 权重、指标、报告）
+- 依赖新增：`onnxruntime`、`tf2onnx`、`onnx`
+
 ## v1.0.0（2026-12-27）· Ultimate 决定版
 
 2025 年 Python 程序设计课程实验《基于卷积神经网络的手写数字识别系统》的完整重做。
@@ -14,7 +23,7 @@
 - **评估**：9 种压力变换、TTA、Top-3 集成、对比表（Markdown/JSON）与 4 张 200dpi 图表
 - **推理**：`Predictor` 懒加载，支持 single / tta / ensemble，Top-1 / 置信度 / Top-3 / 耗时、空图检测与低置信度提示
 - **GUI**：Tkinter 高 DPI 界面，画布（笔粗/撤销/重做/清空）、上传、自动识别、预处理缩略图、Top-3 概率条、历史、模型/模式切换、手写样本保存、后台线程
-- **测试**：pytest 163 项（数据、预处理、模型、复杂度、训练冒烟、推理、评估、GUI helpers）
+- **测试**：pytest 166 项（数据、预处理、模型、复杂度、训练冒烟、推理、评估、GUI helpers）
 - **文档**：课程要求转录、架构、路线图、完整实验报告
 
 ### 实测结果

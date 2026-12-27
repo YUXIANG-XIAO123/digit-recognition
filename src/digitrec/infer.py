@@ -15,7 +15,8 @@
     print(result.digit, result.confidence, result.top3, result.elapsed_ms)
 
 约定：
-- 权重路径统一为 ``artifacts/<model>/model.keras``，由 ``paths.ARTIFACTS_DIR`` 推导，不硬编码绝对路径；
+- 权重路径统一为 ``artifacts/<model>/model.onnx`` 或 ``model.keras``（优先 ONNX，ONNX Runtime 轻量推理；
+  缺失时回退 TensorFlow/Keras），由 ``paths.ARTIFACTS_DIR`` 推导，不硬编码绝对路径；
 - 空图（未检测到笔画）直接返回空结果（``digit=-1``、``probabilities`` 全 0），不加载任何模型；
 - 本模块顶层导入 TensorFlow/Keras（推理本来就需要它），但 ``digitrec/__init__.py`` 不导入本模块，
   因此 ``digitrec.config`` / ``preprocess`` 等轻量模块仍可脱离 TensorFlow 使用。
@@ -27,10 +28,9 @@ import math
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Sequence
+from typing import Any, Sequence
 
 import numpy as np
-from tensorflow import keras
 
 from . import config, paths, preprocess
 from .preprocess import ImageInput
@@ -39,7 +39,8 @@ from .preprocess import ImageInput
 MODES = ("single", "tta", "ensemble")
 
 ENSEMBLE_TOP_K = 3  # 集成模式最多使用的模型数（软投票平均概率）
-MODEL_FILENAME = "model.keras"  # 单个模型的权重文件名（artifacts/<model>/model.keras）
+MODEL_FILENAME = "model.keras"  # Keras 权重文件名（artifacts/<model>/model.keras）
+ONNX_FILENAME = "model.onnx"  # ONNX 权重文件名（artifacts/<model>/model.onnx，优先使用）
 METRICS_FILENAME = "metrics.json"  # 单个模型的测试指标文件名（含 test_accuracy）
 DEFAULT_REVIEW_THRESHOLD = 0.6  # 置信度低于该值时 GUI 可提示“可能不是数字”
 
@@ -111,10 +112,16 @@ def _remedy_command(name: str) -> str:
 
 
 # ============================================================ 产物发现
+def model_files_exist(models_dir: Path, name: str) -> bool:
+    """判断 ``artifacts/<name>/`` 下是否存在可用的 model.onnx 或 model.keras。"""
+    folder = models_dir / name
+    return (folder / ONNX_FILENAME).is_file() or (folder / MODEL_FILENAME).is_file()
+
+
 def available_models(models_dir: Path | str | None = None) -> list[str]:
-    """列出已有权重文件 ``artifacts/<name>/model.keras`` 的模型名（按 ``config.MODEL_NAMES`` 顺序）。"""
+    """列出已有权重文件（model.onnx 或 model.keras）的模型名（按 ``config.MODEL_NAMES`` 顺序）。"""
     root = _resolve_dir(models_dir)
-    return [name for name in config.MODEL_NAMES if (root / name / MODEL_FILENAME).is_file()]
+    return [name for name in config.MODEL_NAMES if model_files_exist(root, name)]
 
 
 def model_accuracy(name: str, models_dir: Path | str | None = None) -> float | None:
@@ -131,6 +138,26 @@ def model_accuracy(name: str, models_dir: Path | str | None = None) -> float | N
         return None
     accuracy = float(accuracy)
     return accuracy if math.isfinite(accuracy) else None
+
+
+# ============================================================ ONNX 推理包装
+class _OnnxModel:
+    """ONNX Runtime 推理包装：与 Keras 模型同样接受 ``(N,28,28,1)`` float32，返回 ``(N,10)`` 概率。
+
+    打包 exe 时不需要携带庞大的 TensorFlow 运行时，只需 onnxruntime + 单个 .onnx 权重。
+    """
+
+    def __init__(self, path: Path) -> None:
+        import onnxruntime as ort  # 惰性导入：源码环境未安装 onnxruntime 时仍可用 Keras 权重
+
+        self._session = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
+        self._input_name = self._session.get_inputs()[0].name
+
+    def predict_proba(self, arr: np.ndarray) -> np.ndarray:
+        """输入 ``(N,28,28,1)`` float32，返回 ``(N,10)`` float32 概率。"""
+        data = np.ascontiguousarray(arr, dtype=np.float32)
+        outputs = self._session.run(None, {self._input_name: data})
+        return np.asarray(outputs[0], dtype=np.float32)
 
 
 # ============================================================ 推理器
@@ -157,7 +184,7 @@ class Predictor:
         self.model_name = _check_model_name(model_name)
         self.default_mode = _check_mode(default_mode)
         self._models_dir: Path | None = Path(models_dir) if models_dir is not None else None
-        self._models: dict[str, keras.Model] = {}  # 模型名 → 已加载的 Keras 模型（懒加载缓存）
+        self._models: dict[str, Any] = {}  # 模型名 → 已加载的模型（_OnnxModel 或 keras.Model，懒加载缓存）
 
     @property
     def models_dir(self) -> Path:
@@ -165,26 +192,42 @@ class Predictor:
         return _resolve_dir(self._models_dir)
 
     # -------------------------------------------------------- 模型加载
-    def _load_model(self, name: str) -> keras.Model:
-        """加载并缓存 ``artifacts/<name>/model.keras``；缺失 / 损坏时抛带中文提示与补救命令的异常。"""
+    def _load_model(self, name: str) -> Any:
+        """加载并缓存模型：优先 ``model.onnx``（ONNX Runtime），否则 ``model.keras``（TensorFlow/Keras）。
+
+        缺失 / 损坏时抛带中文提示与补救命令的异常。
+        """
         _check_model_name(name)
         cached = self._models.get(name)
         if cached is not None:
             return cached
-        path = self.models_dir / name / MODEL_FILENAME
-        remedy = f"请先运行 `{_remedy_command(name)}` 重新训练生成"
-        if not path.is_file():
-            raise FileNotFoundError(f"未找到模型权重：{path}（期望 artifacts/{name}/{MODEL_FILENAME}）。{remedy}")
-        try:
-            # compile=False：推理不需要优化器 / 损失等训练状态，也避免旧版本优化器配置无法反序列化
-            model = keras.models.load_model(str(path), compile=False)
-        except Exception as exc:  # 文件损坏、版本不兼容等统一转成带中文提示的 RuntimeError
-            raise RuntimeError(f"加载模型失败：{path}（{type(exc).__name__}: {exc}）。{remedy}") from exc
+        folder = self.models_dir / name
+        onnx_path = folder / ONNX_FILENAME
+        keras_path = folder / MODEL_FILENAME
+        remedy = f"请先运行 `{_remedy_command(name)}` 重新训练生成，或运行导出脚本生成 model.onnx"
+        if onnx_path.is_file():
+            try:
+                model: Any = _OnnxModel(onnx_path)
+            except Exception as exc:  # 文件损坏、onnxruntime 未安装等统一转成中文 RuntimeError
+                raise RuntimeError(f"加载模型失败（ONNX）：{onnx_path}（{type(exc).__name__}: {exc}）。{remedy}") from exc
+        elif keras_path.is_file():
+            try:
+                # 惰性导入 TensorFlow：ONNX 模式下打包/运行都不需要 TensorFlow
+                from tensorflow import keras
+
+                # compile=False：推理不需要优化器 / 损失等训练状态，也避免旧版本优化器配置无法反序列化
+                model = keras.models.load_model(str(keras_path), compile=False)
+            except Exception as exc:
+                raise RuntimeError(f"加载模型失败：{keras_path}（{type(exc).__name__}: {exc}）。{remedy}") from exc
+        else:
+            raise FileNotFoundError(
+                f"未找到模型权重：{folder}（期望 model.onnx 或 {MODEL_FILENAME}）。{remedy}"
+            )
         self._models[name] = model
         return model
 
     # -------------------------------------------------------- 概率计算
-    def _predict_probs(self, model: keras.Model, x28: np.ndarray) -> np.ndarray:
+    def _predict_probs(self, model: Any, x28: np.ndarray) -> np.ndarray:
         """对单张输入前向一次，返回 ``(10,)`` float32 概率；``x28`` 可为 (28,28) 或 (28,28,1)。"""
         arr = np.asarray(x28, dtype=np.float32)
         if arr.ndim == 2:
@@ -194,14 +237,17 @@ class Predictor:
         size = config.IMAGE_SIZE
         if arr.shape != (1, size, size, 1):
             raise ValueError(f"模型输入形状应为 ({size}, {size}) 或 ({size}, {size}, 1)，实际为 {np.shape(x28)}")
-        outputs = model(arr, training=False)
-        probs = np.asarray(outputs.numpy() if hasattr(outputs, "numpy") else outputs, dtype=np.float32)[0]
+        if isinstance(model, _OnnxModel):
+            probs = np.asarray(model.predict_proba(arr), dtype=np.float32)[0]
+        else:
+            outputs = model(arr, training=False)
+            probs = np.asarray(outputs.numpy() if hasattr(outputs, "numpy") else outputs, dtype=np.float32)[0]
         probs = np.ascontiguousarray(probs.reshape(-1), dtype=np.float32)
         if probs.shape != (config.NUM_CLASSES,) or not np.isfinite(probs).all():
             raise RuntimeError(f"模型输出异常：期望 {config.NUM_CLASSES} 类有限概率，实际形状 {probs.shape}")
         return probs
 
-    def _probs_tta(self, model: keras.Model, x28: np.ndarray) -> np.ndarray:
+    def _probs_tta(self, model: Any, x28: np.ndarray) -> np.ndarray:
         """TTA：对 ``make_tta_views`` 生成的 7 个视图逐视图推理，返回平均概率 ``(10,)`` float32。"""
         views = preprocess.make_tta_views(x28)
         stacked = np.stack([self._predict_probs(model, view) for view in views], axis=0)

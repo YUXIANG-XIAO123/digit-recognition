@@ -16,3 +16,8 @@ pandas>=2.2
 pytest>=8.0
 
 # GUI 使用 Python 标准库 tkinter，无需额外依赖
+
+# ONNX 导出与轻量推理（打包 exe 走 ONNX Runtime，不需要携带 TensorFlow）
+onnxruntime>=1.20
+tf2onnx>=1.18
+onnx>=1.16

@@ -1,0 +1,13 @@
+{
+  "model": "mlp",
+  "opset": 15,
+  "keras_size": 6464770,
+  "onnx_size": 2144760,
+  "export_seconds": 1.14,
+  "exported_at": "2026-12-27T15:42:47",
+  "verify_samples": 1000,
+  "subset_accuracy_keras": 0.992,
+  "subset_accuracy_onnx": 0.992,
+  "max_abs_diff": 4.172325134277344e-07,
+  "onnx_ms_per_sample_batch": 0.003
+}

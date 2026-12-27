@@ -1,0 +1,13 @@
+{
+  "model": "cnn",
+  "opset": 15,
+  "keras_size": 5361674,
+  "onnx_size": 1747067,
+  "export_seconds": 0.5,
+  "exported_at": "2026-12-27T15:42:48",
+  "verify_samples": 1000,
+  "subset_accuracy_keras": 0.998,
+  "subset_accuracy_onnx": 0.998,
+  "max_abs_diff": 9.238719940185547e-07,
+  "onnx_ms_per_sample_batch": 0.118
+}

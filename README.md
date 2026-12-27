@@ -12,7 +12,14 @@
 - **完整预处理**：自动极性判断（白底/黑底均可）→ Otsu 阈值 → 去噪 → 裁剪 → 20×20 → 28×28 质心居中
 - **桌面 GUI**：手写画布（笔粗 / 撤销 / 重做 / 清空）、上传图片、自动识别、预处理步骤缩略图、Top-3 概率条、历史记录、模型/模式切换、高 DPI 适配
 - **推理模式**：单模型 / TTA（7 视图平均）/ Top-3 集成（99.68%）
-- **工程化**：固定随机种子可复现、早停与最优权重回滚、pytest 163 项测试、离线运行、压力测试与自动报告
+- **ONNX 导出与免安装 exe**：五模型导出 ONNX（与 Keras 误差 < 1e-6），PyInstaller 打包 `DigitRecognition.exe`（免 Python、免 TensorFlow，目录 126 MB / zip 54 MB）
+- **工程化**：固定随机种子可复现、早停与最优权重回滚、pytest 166 项测试、离线运行、压力测试与自动报告
+
+## 下载即用（Windows x64）
+
+到 [Releases](https://github.com/YUXIANG-XIAO123/digit-recognition/releases) 下载 `DigitRecognition-v1.1.0-win64.zip`，解压后双击 `DigitRecognition.exe` 即可使用（无需安装 Python / TensorFlow；`artifacts/` 已随包放在 exe 同级）。
+
+![exe 实机识别截图](docs/report/assets/gui_exe_recognition.png)
 
 ## 实验结果速览（MNIST 测试集 10,000 张，seed=42，15 epochs）
 
@@ -61,7 +68,7 @@ python scripts/run_gui.py               # 等价于 PYTHONPATH=src python -m dig
 - 右上下拉可切换模型（`模型名 · 测试准确率`）与模式（单模型 / TTA 多视图 / 集成 Top-3）
 - 「保存样本」把当前手写结果按 0–9 标签保存到 `data/user_samples/<label>/`
 
-> 权重默认从 `artifacts/<model>/model.keras` 加载。从源码克隆后，可下载 Release 的 `weights-v1.0.0.zip` 解压到 `artifacts/`，或按下一步自行训练。
+> 权重默认从 `artifacts/<model>/model.onnx`（ONNX Runtime，轻量快速）加载，若无 ONNX 则回退 `artifacts/<model>/model.keras`（TensorFlow）。从源码克隆后，可下载 Release 的 `weights-v1.1.0.zip` 解压到仓库根目录，或按下一步自行训练。
 
 ### 3. 训练
 
@@ -86,7 +93,16 @@ PYTHONPATH=src python -m digitrec.evaluate --samples 10000
 - `comparison.md` / `comparison.json`：模型对比、TTA/集成摘要、压力测试矩阵
 - `training_curves.png`、`accuracy_comparison.png`、`complexity_comparison.png`、`stress_accuracy.png`
 
-### 5. 测试
+### 5. 导出 ONNX 与打包 exe
+
+```bash
+python scripts/export_onnx.py                 # 导出五模型 model.onnx 并校验 1000 张
+python scripts/build_exe.py                   # 打包 dist/DigitRecognition/DigitRecognition.exe + zip
+```
+
+打包细节、体积构成与排错见 [`packaging/README.md`](packaging/README.md)。
+
+### 6. 测试
 
 ```bash
 python -m pytest tests -q
@@ -104,12 +120,14 @@ digit-recognition/
 │  ├─ train.py                  配置化训练入口
 │  ├─ complexity.py             参数量 / MACs / FLOPs / 推理计时
 │  ├─ evaluate.py               压力测试 / TTA / 集成 / 报告生成
-│  ├─ infer.py                  Predictor（single / tta / ensemble）
+│  ├─ infer.py                  Predictor（single / tta / ensemble；ONNX 优先，Keras 回退）
+│  ├─ onnx_export.py            Keras → ONNX 导出与数值校验
 │  └─ gui/                      Tkinter 决定版 GUI
-├─ scripts/                     prepare_data.py / train_all.py / run_gui.py
+├─ scripts/                     prepare_data.py / train_all.py / run_gui.py / export_onnx.py / build_exe.py
 ├─ tests/                       pytest（数据、预处理、模型、复杂度、推理、评估、GUI）
 ├─ artifacts/                   metrics/history/报告图入库；权重不入库（Release 附件）
 ├─ docs/                        需求、架构、路线图、实验报告
+├─ packaging/                   PyInstaller spec 与打包说明
 ├─ data/                        MNIST 本地缓存与 user_samples（不入库）
 └─ legacy/                      旧版作业源码（仅本机对照，不入库）
 ```
@@ -125,7 +143,8 @@ digit-recognition/
 ## 已知限制
 
 - 压力测试中极细笔画（3×3 腐蚀）与强高斯噪声下卷积模型准确率显著下降，实际使用应依赖 GUI 的预处理归一化
-- 暂不支持多位数切分识别、批量文件夹识别与移动端部署（计划 v1.1）
+- 暂不支持多位数切分识别、批量文件夹识别与移动端部署（计划后续版本）
+- exe 仅支持 Windows 10/11 x64；体积 126 MB（ONNX Runtime 已替代 TensorFlow，仍比纯原生程序大）
 - 仅支持单个手写数字（0–9）识别
 
 ## 许可

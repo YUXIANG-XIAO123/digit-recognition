@@ -11,7 +11,7 @@ from digitrec import __version__, config, paths
 
 
 def test_版本号():
-    assert __version__ == "0.1.0"
+    assert __version__ == "1.1.0"
 
 
 def test_关键常量取值():

@@ -19,8 +19,6 @@
 
 到 [Releases](https://github.com/YUXIANG-XIAO123/digit-recognition/releases) 下载 `DigitRecognition-v1.1.0-win64.zip`，解压后双击 `DigitRecognition.exe` 即可使用（无需安装 Python / TensorFlow；`artifacts/` 已随包放在 exe 同级）。
 
-![exe 实机识别截图](docs/report/assets/gui_exe_recognition.png)
-
 ## 实验结果速览（MNIST 测试集 10,000 张，seed=42，15 epochs）
 
 | 模型 | 测试准确率 | TTA 准确率 | 参数量 | FLOPs | 推理耗时 | 权重体积 |
